@@ -1,0 +1,27 @@
+const express = require('express');
+const router = express.Router();
+const reservationController = require('../controllers/reservation.controller');
+const { auth, isAdmin } = require('../middleware/auth.middleware');
+const { documentUploadMiddleware } = require('../middleware/documentUpload.middleware');
+
+// Routes protégées (nécessitent une authentification)
+router.use(auth);
+
+// Routes pour tous les utilisateurs authentifiés
+router.post('/', reservationController.createReservation.bind(reservationController));
+router.get('/user/mes-reservations', reservationController.getUserReservations.bind(reservationController));
+router.get('/:id', reservationController.getReservationDetails.bind(reservationController));
+router.put('/:id', reservationController.updateReservation.bind(reservationController)); // Modifier une réservation
+router.delete('/:id', reservationController.deleteReservation.bind(reservationController)); // Supprimer une réservation
+router.put('/:id/annuler', reservationController.cancelReservation.bind(reservationController));
+
+// Nouvelles routes pour documents et contrats
+router.post('/:id/upload-documents', documentUploadMiddleware, reservationController.uploadDocuments.bind(reservationController));
+router.get('/:id/download-contract', reservationController.downloadContract.bind(reservationController));
+router.get('/:id/preview-contract', reservationController.previewContract.bind(reservationController));
+
+// Routes admin
+router.get('/admin/all', auth, isAdmin, reservationController.getReservations.bind(reservationController));
+router.put('/:id/status', auth, isAdmin, reservationController.updateReservationStatus.bind(reservationController));
+
+module.exports = router;

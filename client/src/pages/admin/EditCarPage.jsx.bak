@@ -1,0 +1,493 @@
+import { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import carService from '../../services/carService';
+import { getImageUrl } from '../../utils/imageUtils';
+import {
+  Box,
+  Button,
+  Card,
+  CardContent,
+  Grid,
+  TextField,
+  Typography,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
+  Avatar,
+  IconButton,
+  Alert,
+  CircularProgress,
+} from '@mui/material';
+import { PhotoCamera as PhotoCameraIcon, Delete as DeleteIcon } from '@mui/icons-material';
+
+const transmissionOptions = [
+  { value: 'automatique', label: 'Automatique' },
+  { value: 'manuelle', label: 'Manuelle' },
+  { value: 'hybride', label: 'Hybride' }
+];
+
+const carburantOptions = [
+  { value: 'essence', label: 'Essence' },
+  { value: 'diesel', label: 'Diesel' },
+  { value: 'électrique', label: 'Électrique' },
+  { value: 'hybride', label: 'Hybride' }
+];
+
+const EditCarPage = () => {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+  const [categories, setCategories] = useState([]);
+  const [formData, setFormData] = useState({
+    marque: '',
+    modele: '',
+    annee: '',
+    couleur: '',
+    kilometrage: '',
+    prix: '',
+    prixParJour: '',
+    transmission: '',
+    puissance: '',
+    carburant: '',
+    categorieId: '',
+    immatriculation: '',
+    description: '',
+    localisation: '',
+    statut: 'disponible',
+    images: []
+  });
+
+  useEffect(() => {
+    fetchCarDetails();
+    fetchCategories();
+  }, [id]);
+
+  const fetchCategories = async () => {
+    try {
+      const response = await fetch('/api/categories');
+      if (response.ok) {
+        const data = await response.json();
+        setCategories(data.data || []);
+      }
+    } catch (error) {
+      console.error('Erreur lors du chargement des catégories:', error);
+    }
+  };
+
+  const fetchCarDetails = async () => {
+    try {
+      setLoading(true);
+      setError(''); // Clear any previous errors
+      
+      console.log('🔍 Fetching car details for ID:', id);
+      const response = await carService.getCarById(id);
+      console.log('📋 Raw car service response:', response);
+      console.log('📋 Response type:', typeof response);
+      console.log('📋 Response success:', response?.success);
+      console.log('📋 Response data:', response?.data);
+      
+      // Plus permissif - vérifier plusieurs structures possibles
+      let carData = null;
+      
+      if (response && response.success && response.data) {
+        carData = response.data;
+        console.log('✅ Using response.data');
+      } else if (response && response.data) {
+        carData = response.data;
+        console.log('✅ Using response.data (no success flag)');
+      } else if (response && typeof response === 'object' && response.marque) {
+        carData = response;
+        console.log('✅ Using direct response');
+      } else {
+        console.error('❌ No valid data structure found');
+        setError('Aucune donnée valide reçue du serveur');
+        return;
+      }
+      
+      console.log('🚗 Car data to map:', carData);
+      
+      // Mapper les données reçues vers le format du formulaire
+      const mappedData = {
+        marque: carData.marque || carData.brand || '',
+        modele: carData.modele || carData.model || '',
+        annee: carData.annee || carData.year || new Date().getFullYear(),
+        couleur: carData.couleur || carData.color || '',
+        kilometrage: carData.kilometrage || carData.mileage || 0,
+        prix: carData.prix || carData.price || 0,
+        prixParJour: carData.prixParJour || carData.pricePerDay || 0,
+        transmission: carData.transmission || '',
+        puissance: carData.puissance || carData.power || 0,
+        carburant: carData.carburant || carData.fuelType || '',
+        categorieId: carData.categorieId || carData.category?._id || '',
+        immatriculation: carData.immatriculation || carData.licensePlate || '',
+        description: carData.description || '',
+        localisation: carData.localisation || carData.location || '',
+        statut: carData.statut || carData.status || 'disponible',
+        images: carData.images || []
+      };
+      
+      console.log('🗂️ Final mapped form data:', mappedData);
+      setFormData(mappedData);
+      console.log('✅ Form data set successfully');
+      
+    } catch (error) {
+      console.error('❌ Error fetching car details:', error);
+      setError('Erreur lors du chargement des détails de la voiture: ' + error.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({
+      ...prev,
+      [name]: value
+    }));
+  };
+
+  const handleImageUpload = async (e) => {
+    const files = Array.from(e.target.files);
+    if (files.length === 0) return;
+
+    try {
+      const response = await carService.updateCar(id, { images: files });
+      if (response.success) {
+        // Recharger les détails de la voiture pour obtenir les nouvelles images
+        await fetchCarDetails();
+        setSuccess('Images mises à jour avec succès');
+      } else {
+        setError('Erreur lors de la mise à jour des images');
+      }
+    } catch (error) {
+      console.error('Erreur lors de l\'upload des images:', error);
+      setError('Erreur lors de l\'upload des images');
+    }
+  };
+
+  const handleImageDelete = async (imageId) => {
+    try {
+      const updatedImages = formData.images.filter(img => img._id !== imageId);
+      
+      // Mettre à jour avec le tableau d'images modifié
+      const updateData = {
+        images: updatedImages
+      };
+      
+      const response = await carService.updateCar(id, updateData);
+      
+      if (response.success) {
+        // Recharger les détails de la voiture pour obtenir les nouvelles données
+        await fetchCarDetails();
+        setSuccess('Image supprimée avec succès');
+      } else {
+        setError('Erreur lors de la suppression de l\'image');
+      }
+    } catch (error) {
+      console.error('Erreur lors de la suppression de l\'image:', error);
+      setError('Erreur lors de la suppression de l\'image');
+    }
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+    setSuccess('');
+
+    // Filtrer les champs vides ou non modifiés
+    const filteredData = Object.fromEntries(
+      Object.entries(formData).filter(([_, v]) => v !== '' && v !== null && v !== undefined)
+    );
+
+    try {
+      const response = await carService.updateCar(id, filteredData);
+      if (response.success) {
+        setSuccess('Voiture mise à jour avec succès');
+        setTimeout(() => navigate('/admin/dashboard'), 1500);
+      } else {
+        setError('Erreur lors de la mise à jour de la voiture');
+      }
+    } catch (error) {
+      console.error('Erreur lors de la mise à jour:', error);
+      setError('Erreur lors de la mise à jour de la voiture');
+    }
+  };
+
+  if (loading) {
+    return (
+      <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
+        <CircularProgress />
+      </Box>
+    );
+  }
+
+  return (
+    <Box sx={{ py: 4 }}>
+      <Typography variant="h4" gutterBottom>
+        Modifier la voiture
+      </Typography>
+
+      {error && (
+        <Alert severity="error" sx={{ mb: 3 }}>
+          {error}
+        </Alert>
+      )}
+
+      {success && (
+        <Alert severity="success" sx={{ mb: 3 }}>
+          {success}
+        </Alert>
+      )}
+
+      <Grid container spacing={3}>
+        <Grid item xs={12} sm={6}>
+          <TextField
+            fullWidth
+            label="Marque"
+            name="marque"
+            value={formData.marque || ''}
+            onChange={handleInputChange}
+          />
+        </Grid>
+
+        <Grid item xs={12} sm={6}>
+          <TextField
+            fullWidth
+            label="Modèle"
+            name="modele"
+            value={formData.modele || ''}
+            onChange={handleInputChange}
+          />
+        </Grid>
+
+        <Grid item xs={12} sm={6}>
+          <TextField
+            fullWidth
+            label="Année"
+            name="annee"
+            type="number"
+            value={formData.annee || ''}
+            onChange={handleInputChange}
+          />
+        </Grid>
+
+        <Grid item xs={12} sm={6}>
+          <TextField
+            fullWidth
+            label="Couleur"
+            name="couleur"
+            value={formData.couleur || ''}
+            onChange={handleInputChange}
+          />
+        </Grid>
+
+        <Grid item xs={12} sm={6}>
+          <TextField
+            fullWidth
+            label="Immatriculation"
+            name="immatriculation"
+            value={formData.immatriculation || ''}
+            onChange={handleInputChange}
+          />
+        </Grid>
+
+        <Grid item xs={12} sm={6}>
+          <TextField
+            fullWidth
+            label="Localisation"
+            name="localisation"
+            value={formData.localisation || ''}
+            onChange={handleInputChange}
+          />
+        </Grid>
+
+        <Grid item xs={12} sm={6}>
+          <TextField
+            fullWidth
+            label="Kilométrage"
+            name="kilometrage"
+            type="number"
+            value={formData.kilometrage || ''}
+            onChange={handleInputChange}
+          />
+        </Grid>
+
+        <Grid item xs={12} sm={6}>
+          <TextField
+            fullWidth
+            label="Prix"
+            name="prix"
+            type="number"
+            value={formData.prix || ''}
+            onChange={handleInputChange}
+          />
+        </Grid>
+
+        <Grid item xs={12} sm={6}>
+          <TextField
+            fullWidth
+            label="Prix par jour"
+            name="prixParJour"
+            type="number"
+            value={formData.prixParJour || ''}
+            onChange={handleInputChange}
+          />
+        </Grid>
+
+        <Grid item xs={12} sm={6}>
+          <TextField
+            fullWidth
+            label="Puissance (ch)"
+            name="puissance"
+            type="number"
+            value={formData.puissance || ''}
+            onChange={handleInputChange}
+          />
+        </Grid>
+
+        <Grid item xs={12} sm={6}>
+          <FormControl fullWidth>
+            <InputLabel>Transmission</InputLabel>
+            <Select
+              name="transmission"
+              value={formData.transmission || ''}
+              onChange={handleInputChange}
+              label="Transmission"
+            >
+              {transmissionOptions.map(option => (
+                <MenuItem key={option.value} value={option.value}>
+                  {option.label}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+        </Grid>
+
+        <Grid item xs={12} sm={6}>
+          <FormControl fullWidth>
+            <InputLabel>Carburant</InputLabel>
+            <Select
+              name="carburant"
+              value={formData.carburant || ''}
+              onChange={handleInputChange}
+              label="Carburant"
+            >
+              {carburantOptions.map(option => (
+                <MenuItem key={option.value} value={option.value}>
+                  {option.label}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+        </Grid>
+
+        <Grid item xs={12} sm={6}>
+          <FormControl fullWidth>
+            <InputLabel>Catégorie</InputLabel>
+            <Select
+              name="categorieId"
+              value={formData.categorieId || ''}
+              onChange={handleInputChange}
+              label="Catégorie"
+            >
+              {categories.map(option => (
+                <MenuItem key={option._id} value={option._id}>
+                  {option.name}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+        </Grid>
+
+        <Grid item xs={12}>
+          <TextField
+            fullWidth
+            multiline
+            rows={4}
+            label="Description"
+            name="description"
+            value={formData.description || ''}
+            onChange={handleInputChange}
+          />
+        </Grid>
+
+        <Grid item xs={12}>
+          <input
+            accept="image/*"
+            style={{ display: 'none' }}
+            id="images-upload"
+            multiple
+            type="file"
+            onChange={handleImageUpload}
+          />
+          <label htmlFor="images-upload">
+            <Button
+              variant="outlined"
+              component="span"
+              startIcon={<PhotoCameraIcon />}
+            >
+              Ajouter des images
+            </Button>
+          </label>
+          {formData.images && formData.images.length > 0 && (
+            <Box sx={{ mt: 2, display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+              {formData.images.map((image, index) => (
+                <Box key={index} sx={{ position: 'relative' }}>
+                  <Avatar
+                    src={getImageUrl(image?.url || image)}
+                    variant="rounded"
+                    sx={{ width: 100, height: 100 }}
+                    onError={(e) => {
+                      console.error('❌ [ADMIN EDIT] Avatar image error for image:', image);
+                      console.error('❌ [ADMIN EDIT] Failed URL:', e.target.src);
+                      e.target.src = '/placeholder-car.svg';
+                    }}
+                  />
+                  <IconButton
+                    size="small"
+                    sx={{
+                      position: 'absolute',
+                      top: -8,
+                      right: -8,
+                      backgroundColor: 'error.main',
+                      color: 'white',
+                      '&:hover': {
+                        backgroundColor: 'error.dark',
+                      }
+                    }}
+                    onClick={() => handleImageDelete(image._id || index)}
+                  >
+                    <DeleteIcon fontSize="small" />
+                  </IconButton>
+                </Box>
+              ))}
+            </Box>
+          )}
+        </Grid>
+
+        <Grid item xs={12}>
+          <Box sx={{ display: 'flex', gap: 2, mt: 2 }}>
+            <Button
+              variant="contained"
+              color="primary"
+              onClick={handleSubmit}
+            >
+              Enregistrer les modifications
+            </Button>
+            <Button
+              variant="outlined"
+              onClick={() => navigate('/admin/cars')}
+            >
+              Annuler
+            </Button>
+          </Box>
+        </Grid>
+      </Grid>
+    </Box>
+  );
+};
+
+export default EditCarPage; 

@@ -1,0 +1,152 @@
+# ----- Dependencies -----
+**/node_modules/
+
+# ----- Build output -----
+# Common JS/TS bundlers and frameworks
+**/dist/
+**/build/
+**/out/
+.next/
+.nuxt/
+.svelte-kit/
+
+# ----- Caches -----
+.nyc_output/
+**/coverage/
+.cache/
+.parcel-cache/
+.rollup.cache/
+.eslintcache
+.stylelintcache
+**/.vite/
+.turbo/
+
+# TypeScript
+*.tsbuildinfo
+tsconfig.tsbuildinfo
+
+# Source maps (usually generated in build output)
+# Uncomment if you never want to commit maps anywhere
+# *.map
+
+# ----- Environment files -----
+# Keep example env files tracked
+!.env.example
+!**/.env.example
+
+# Ignore actual env files
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+**/.env
+**/.env.*
+**/.env.*.local
+.envrc
+
+# ----- Logs -----
+logs
+**/logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+debug.log
+
+# ----- PIDs / Locks / Temps -----
+pids
+*.pid
+*.seed
+*.pid.lock
+*.tmp
+*.temp
+~$*
+
+# ----- Package managers -----
+# npm
+.npm/
+
+# pnpm
+.pnpm-store/
+
+# Yarn Berry (v2+)
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/sdks
+!.yarn/versions
+.yarnrc.yml
+
+# Node REPL history
+.node_repl_history
+
+# ----- IDE / Editor -----
+# VS Code – ignore workspace-specific files, but keep common project configs
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/launch.json
+!.vscode/tasks.json
+
+# JetBrains
+.idea/
+*.iml
+
+# Editor swap/backup files
+*~
+*.swp
+*.swo
+.history/
+
+# ----- OS / Shell / OneDrive artifacts -----
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# Windows PowerShell history (if present in repo root)
+PSReadLineHistory.txt
+
+# OneDrive temporary files
+~$*.doc*
+~$*.xls*
+~$*.ppt*
+
+# ----- Hosting / Platform -----
+.vercel/
+.netlify/
+.firebase/
+
+# ----- E2E / Testing -----
+cypress/videos/
+cypress/screenshots/
+playwright-report/
+test-results/
+
+# ----- Server generated assets -----
+server/uploads/
+
+# ----- Secrets / Certificates (avoid committing keys) -----
+*.pem
+*.p12
+*.cer
+*.crt
+*.der
+*.pfx
+*.key
+
+# ----- Archives -----
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+
+# ----- Misc -----
+*.orig
+*.rej

@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Insertion des Catégories - NasCar Rental</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .container {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+        .config-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+        input[type="text"], input[type="password"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        input[type="text"]:focus, input[type="password"]:focus {
+            border-color: #667eea;
+            outline: none;
+        }
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            margin: 10px 5px;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .btn-secondary {
+            background: #6c757d;
+        }
+        .btn-success {
+            background: #28a745;
+        }
+        .btn-danger {
+            background: #dc3545;
+        }
+        .log-container {
+            background: #1e1e1e;
+            color: #00ff00;
+            padding: 20px;
+            border-radius: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            max-height: 400px;
+            overflow-y: auto;
+            margin-top: 20px;
+            white-space: pre-wrap;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .stat-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            border-left: 4px solid #667eea;
+        }
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+        .stat-label {
+            color: #666;
+            font-size: 0.9em;
+        }
+        .categories-list {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .category-item {
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .category-item:last-child {
+            border-bottom: none;
+        }
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .success { color: #28a745; }
+        .error { color: #dc3545; }
+        .warning { color: #ffc107; }
+        .info { color: #17a2b8; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚗 Insertion des Catégories - NasCar Rental</h1>
+        
+        <div class="config-section">
+            <h3>⚙️ Configuration</h3>
+            <div class="form-group">
+                <label for="apiUrl">URL de l'API :</label>
+                <input type="text" id="apiUrl" value="http://localhost:5001/api" placeholder="http://localhost:5001/api">
+            </div>
+            <div class="form-group">
+                <label for="adminEmail">Email Admin :</label>
+                <input type="text" id="adminEmail" value="admin@nascar.com" placeholder="admin@nascar.com">
+            </div>
+            <div class="form-group">
+                <label for="adminPassword">Mot de passe Admin :</label>
+                <input type="password" id="adminPassword" value="admin123" placeholder="admin123">
+            </div>
+        </div>
+
+        <div style="text-align: center; margin: 20px 0;">
+            <button class="btn" onclick="testConnection()">🔗 Tester la connexion</button>
+            <button class="btn btn-success" onclick="startInsertion()">🚀 Démarrer l'insertion</button>
+            <button class="btn btn-secondary" onclick="getCategories()">📋 Voir les catégories</button>
+            <button class="btn btn-danger" onclick="clearLog()">🗑️ Effacer les logs</button>
+        </div>
+
+        <div class="stats" id="stats" style="display: none;">
+            <div class="stat-card">
+                <div class="stat-number" id="insertedCount">0</div>
+                <div class="stat-label">Insérées</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="skippedCount">0</div>
+                <div class="stat-label">Ignorées</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="errorCount">0</div>
+                <div class="stat-label">Erreurs</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="totalCount">0</div>
+                <div class="stat-label">Total</div>
+            </div>
+        </div>
+
+        <div class="categories-list" id="categoriesList" style="display: none;">
+            <h3>📋 Catégories dans la base de données</h3>
+            <div id="categoriesContent"></div>
+        </div>
+
+        <div class="log-container" id="logContainer">
+            <div class="info">🚀 Script d'insertion des catégories prêt</div>
+            <div class="info">Configurez les paramètres ci-dessus et cliquez sur "Démarrer l'insertion"</div>
+        </div>
+    </div>
+
+    <script>
+        // Configuration
+        let token = null;
+        let stats = {
+            inserted: 0,
+            skipped: 0,
+            errors: 0,
+            total: 0
+        };
+
+        // Liste des catégories à insérer
+        const categories = [
+            { name: 'Citadine', description: 'Petite voiture idéale pour la ville, économique et facile à garer.' },
+            { name: 'Berline', description: 'Confort et espace, parfaite pour les trajets en famille ou professionnels.' },
+            { name: 'SUV', description: 'Véhicule surélevé, grand espace, adapté aux longs trajets.' },
+            { name: 'Cabriolet', description: 'Voiture décapotable pour profiter des beaux jours.' },
+            { name: 'Voiture de luxe', description: 'Modèles haut de gamme pour une expérience premium.' },
+            { name: 'Utilitaire léger', description: 'Parfait pour petits déménagements ou transport de matériel.' },
+            { name: '4x4 / Tout-terrain', description: 'Robuste, pour routes difficiles ou hors route.' },
+            { name: 'Électrique', description: 'Véhicule 100% électrique, silencieux et écologique.' },
+            { name: 'Hybride', description: 'Combine moteur thermique et électrique pour plus d\'économie.' },
+            { name: 'Minibus / Monospace', description: 'Idéal pour familles nombreuses ou petits groupes.' },
+            { name: 'Berline compacte', description: 'Berlines de taille compacte, parfaites pour les petits trajets.' },
+            { name: 'Berline intermédiaire', description: 'Berlines de taille moyenne, confortables pour les trajets quotidiens.' },
+            { name: 'Berline haut de gamme', description: 'Berlines luxueuses avec équipements premium et confort optimal.' },
+            { name: 'Break (familiale)', description: 'Voitures familiales spacieuses avec grand coffre, idéales pour les voyages.' },
+            { name: 'SUV compact', description: 'SUV de petite taille, polyvalents pour ville et route.' },
+            { name: 'SUV intermédiaire', description: 'SUV de taille moyenne, parfaits pour famille et loisirs.' },
+            { name: 'SUV premium / de luxe', description: 'SUV haut de gamme avec équipements luxueux et performances élevées.' },
+            { name: 'Monospace / Minivan', description: 'Véhicules spacieux avec 7-8 places, idéaux pour familles nombreuses.' },
+            { name: 'Pick-up', description: 'Véhicules utilitaires avec benne, parfaits pour transport de marchandises.' },
+            { name: '4x4 tout-terrain', description: 'Véhicules tout-terrain robustes pour terrains difficiles.' },
+            { name: 'Hybride rechargeable', description: 'Voitures hybrides avec batterie rechargeable pour autonomie électrique étendue.' },
+            { name: '100% électrique', description: 'Voitures entièrement électriques, zéro émission et économiques.' },
+            { name: 'Voiture de sport', description: 'Voitures hautes performances pour passionnés de vitesse.' },
+            { name: 'Prestige / Luxe', description: 'Voitures de luxe avec finitions exceptionnelles et équipements premium.' },
+            { name: 'Collection / Vintage', description: 'Voitures de collection et modèles vintage pour passionnés.' },
+            { name: 'Minibus 7-9 places', description: 'Véhicules de transport collectif pour groupes de 7 à 9 personnes.' },
+            { name: 'Bus / Autocar', description: 'Véhicules de transport collectif pour grands groupes (optionnel).' },
+            { name: 'Camionnette', description: 'Véhicules utilitaires légers pour transport professionnel.' },
+            { name: 'Fourgon', description: 'Véhicules utilitaires avec espace de chargement fermé.' },
+            { name: 'Camion de déménagement', description: 'Véhicules de grande capacité pour déménagements et transport lourd.' },
+            { name: 'Scooter / Moto', description: 'Véhicules deux-roues pour mobilité urbaine rapide.' },
+            { name: 'Véhicule sans permis', description: 'Véhicules légers accessibles sans permis de conduire.' },
+            { name: 'Transmission manuelle', description: 'Véhicules avec boîte de vitesses manuelle.' },
+            { name: 'Transmission automatique', description: 'Véhicules avec boîte de vitesses automatique.' },
+            { name: 'Essence', description: 'Véhicules fonctionnant à l\'essence.' },
+            { name: 'Diesel', description: 'Véhicules fonctionnant au diesel.' }
+        ];
+
+        // Fonctions utilitaires
+        function log(message, type = 'info') {
+            const logContainer = document.getElementById('logContainer');
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = document.createElement('div');
+            logEntry.className = type;
+            logEntry.textContent = `[${timestamp}] ${message}`;
+            logContainer.appendChild(logEntry);
+            logContainer.scrollTop = logContainer.scrollHeight;
+        }
+
+        function clearLog() {
+            document.getElementById('logContainer').innerHTML = '';
+            log('🗑️ Logs effacés', 'info');
+        }
+
+        function updateStats() {
+            document.getElementById('insertedCount').textContent = stats.inserted;
+            document.getElementById('skippedCount').textContent = stats.skipped;
+            document.getElementById('errorCount').textContent = stats.errors;
+            document.getElementById('totalCount').textContent = stats.total;
+            document.getElementById('stats').style.display = 'grid';
+        }
+
+        function resetStats() {
+            stats = { inserted: 0, skipped: 0, errors: 0, total: 0 };
+            updateStats();
+        }
+
+        // Fonctions API
+        async function loginAsAdmin() {
+            const apiUrl = document.getElementById('apiUrl').value;
+            const email = document.getElementById('adminEmail').value;
+            const password = document.getElementById('adminPassword').value;
+
+            try {
+                log('🔐 Connexion en tant qu\'administrateur...', 'info');
+                
+                const response = await fetch(`${apiUrl}/auth/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ email, password })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    token = data.data.accessToken;
+                    log('✅ Connexion réussie', 'success');
+                    return true;
+                } else {
+                    throw new Error(data.message || 'Échec de la connexion');
+                }
+            } catch (error) {
+                log(`❌ Erreur de connexion: ${error.message}`, 'error');
+                return false;
+            }
+        }
+
+        async function getExistingCategories() {
+            const apiUrl = document.getElementById('apiUrl').value;
+            
+            try {
+                const response = await fetch(`${apiUrl}/categories`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const data = await response.json();
+                return data.data || [];
+            } catch (error) {
+                log(`❌ Erreur lors de la récupération des catégories: ${error.message}`, 'error');
+                return [];
+            }
+        }
+
+        async function createCategory(categoryData) {
+            const apiUrl = document.getElementById('apiUrl').value;
+            
+            try {
+                const response = await fetch(`${apiUrl}/categories`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(categoryData)
+                });
+
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    throw new Error(data.message || 'Erreur lors de la création');
+                }
+
+                return data;
+            } catch (error) {
+                throw error;
+            }
+        }
+
+        // Fonctions principales
+        async function testConnection() {
+            log('🔗 Test de connexion à l\'API...', 'info');
+            
+            if (await loginAsAdmin()) {
+                const categories = await getExistingCategories();
+                log(`✅ Connexion réussie ! ${categories.length} catégories trouvées`, 'success');
+            } else {
+                log('❌ Impossible de se connecter à l\'API', 'error');
+            }
+        }
+
+        async function startInsertion() {
+            log('🚀 Démarrage de l\'insertion des catégories...', 'info');
+            resetStats();
+
+            // 1. Se connecter
+            if (!await loginAsAdmin()) {
+                log('❌ Impossible de continuer sans connexion', 'error');
+                return;
+            }
+
+            // 2. Récupérer les catégories existantes
+            log('📋 Récupération des catégories existantes...', 'info');
+            const existingCategories = await getExistingCategories();
+            const existingNames = existingCategories.map(cat => cat.name.toLowerCase());
+            
+            log(`📊 ${existingCategories.length} catégories existantes trouvées`, 'info');
+
+            // 3. Insérer les nouvelles catégories
+            log('🔄 Début de l\'insertion des nouvelles catégories...', 'info');
+            
+            for (const categoryData of categories) {
+                try {
+                    stats.total++;
+                    
+                    // Vérifier si la catégorie existe déjà
+                    if (existingNames.includes(categoryData.name.toLowerCase())) {
+                        log(`⏭️  "${categoryData.name}" - Déjà existante`, 'warning');
+                        stats.skipped++;
+                        continue;
+                    }
+
+                    // Créer la catégorie
+                    await createCategory(categoryData);
+                    
+                    log(`✅ "${categoryData.name}" - Insérée avec succès`, 'success');
+                    stats.inserted++;
+
+                    // Ajouter à la liste des existantes
+                    existingNames.push(categoryData.name.toLowerCase());
+
+                } catch (error) {
+                    log(`❌ "${categoryData.name}" - Erreur: ${error.message}`, 'error');
+                    stats.errors++;
+                }
+
+                updateStats();
+            }
+
+            // 4. Résumé final
+            log('', 'info');
+            log('📊 RÉSUMÉ DE L\'INSERTION', 'info');
+            log(`✅ Catégories insérées: ${stats.inserted}`, 'success');
+            log(`⏭️  Catégories ignorées: ${stats.skipped}`, 'warning');
+            log(`❌ Erreurs: ${stats.errors}`, 'error');
+            log(`📝 Total traité: ${stats.total}`, 'info');
+            log('', 'info');
+            log('✅ Insertion terminée !', 'success');
+        }
+
+        async function getCategories() {
+            log('📋 Récupération des catégories...', 'info');
+            
+            if (!token && !await loginAsAdmin()) {
+                log('❌ Impossible de récupérer les catégories', 'error');
+                return;
+            }
+
+            const categories = await getExistingCategories();
+            const categoriesList = document.getElementById('categoriesList');
+            const categoriesContent = document.getElementById('categoriesContent');
+            
+            categoriesContent.innerHTML = '';
+            
+            if (categories.length === 0) {
+                categoriesContent.innerHTML = '<p>Aucune catégorie trouvée</p>';
+            } else {
+                categories.forEach((category, index) => {
+                    const div = document.createElement('div');
+                    div.className = 'category-item';
+                    div.innerHTML = `<strong>${index + 1}.</strong> ${category.name}${category.description ? ` - ${category.description}` : ''}`;
+                    categoriesContent.appendChild(div);
+                });
+            }
+            
+            categoriesList.style.display = 'block';
+            log(`📋 ${categories.length} catégories affichées`, 'success');
+        }
+
+        // Initialisation
+        log('🚀 Script d\'insertion des catégories prêt', 'success');
+        log('Configurez les paramètres ci-dessus et cliquez sur "Démarrer l\'insertion"', 'info');
+    </script>
+</body>
+</html> 

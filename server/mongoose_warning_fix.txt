@@ -1,0 +1,14 @@
+🎯 Objectif : Corriger les avertissements Mongoose liés à des options obsolètes
+
+Contexte :
+Au lancement du serveur Node.js avec Mongoose, j'obtiens ces avertissements :
+
+- Warning: useNewUrlParser is a deprecated option
+- Warning: useUnifiedTopology is a deprecated option
+
+Ces options ne sont plus nécessaires depuis la version 4 du driver MongoDB.
+
+📄 Action demandée dans Cursor :
+1. Ouvre le fichier de connexion MongoDB (`db.js`, `database.js` ou `server.js`)
+2. Repère la ligne où `mongoose.connect(...)` est utilisée
+3. Supprime les options `useNewUrlParser` et `useUnifiedTopology` 
